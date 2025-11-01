@@ -1,19 +1,23 @@
 # Repository Guidelines
 
 ## Project Structure & Module Organization
-Refer to `prompt.md` for the target monorepo layout. Root hosts orchestration files (`docker-compose.yml`, `.env.example`, `Makefile`) plus service folders: `api/` (.NET 8 orchestration API), `frontend/` (Vite React UI), `jobmock/` (FastAPI mock JobRad), `infra/` (database bootstrap, smoke tests), and optional `worker/` for background sync. Keep EF Core migrations under `api/src/JobConnect.Api/Persistence/Migrations/`, seed SQL in `infra/`, and UI assets in `frontend/src/assets/`.
+Root holds orchestration files (`docker-compose.yml`, `.env.example`, `Makefile`) and service folders: `api/` (.NET 8 orchestrator), `frontend/` (Vite React UI), `jobmock/` (FastAPI mock), `infra/` (database + smoke tests), optional `worker/`. Place EF migrations under `api/src/JobConnect.Api/Persistence/Migrations/`, data/sql helpers in `infra/`, UI assets in `frontend/src/assets/`.
 
 ## Build, Test, and Development Commands
-`docker compose up --build` brings up the full stack; confirm health checks before visiting http://localhost:8080. Mirror those flows in the Makefile (`make up`, `make down`, `make logs`, `make build`, `make reseed`, `make test`). For focused iteration, run `dotnet restore && dotnet watch run` inside `api/`, `npm install && npm run dev` inside `frontend/`, and `pip install -r requirements.txt && uvicorn app:app --reload` inside `jobmock/`.
+`docker compose up --build` launches everything; wait for health checks before hitting http://localhost:8080. Makefile mirrors common flows (`make up`, `make down`, `make logs`, `make build`, `make reseed`, `make test`). For service-only work use `dotnet watch run` (`api/`), `npm run dev` (`frontend/`), and `uvicorn app:app --reload` (`jobmock/`).
 
 ## Coding Style & Naming Conventions
 Use 4-space indentation and PascalCase types in C#, PascalCase component files with camelCase hooks in React, and snake_case modules in FastAPI. DTO classes end with `Dto`; EF entities use singular nouns. Run formatters before committing: `dotnet format`, `npm run lint` (ESLint + Prettier), and `ruff format && ruff check jobmock/`.
 
 ## Testing Guidelines
-`infra/test/smoke.sh` is the release gate; execute it via `docker compose run --rm tester /infra/test/smoke.sh`. Add module-level suites: `dotnet test` for the API, `npm run test` (Vitest) for the UI, and `python -m pytest` for the mock service. Structure test names as `{ClassName}Tests.cs`, `ComponentName.test.tsx`, and `test_*.py`. Publish coverage summaries to `infra/reports/` and block merges on smoke or critical test failures.
+Gate releases with `docker compose run --rm tester /infra/test/smoke.sh`. Layer unit suites via `dotnet test`, `npm run test`, and `python -m pytest`. Name tests `{ClassName}Tests.cs`, `ComponentName.test.tsx`, `test_*.py`. Publish coverage artifacts under `infra/reports/` and fail CI on smoke or critical regressions.
 
 ## Commit & Pull Request Guidelines
-Git history currently holds a single `init commit`; align new work to Conventional Commits (`feat:`, `fix:`, `chore:`) and keep changes scoped to one service when practical. PRs should include a concise summary, linked issue, confirmation of `docker compose up --build` plus smoke-test output, and UI screenshots or GIFs for visual updates. Request at least one reviewer familiar with any service you modify.
+Use Conventional Commits (`feat:`, `fix:`, `chore:`) and keep diffs scoped to one service when possible. PRs must show summary, linked issue, proof of `docker compose up --build` + smoke run, and UI evidence when visuals change. Request reviewers covering the touched stack.
 
 ## Environment & Configuration
-Copy `.env.example` to `.env` for local overrides and avoid committing secrets. Adjust ports and credentials through env vars rather than editing compose files. `db_data` stores Postgres state; remove it with `docker volume rm jobconnect_db_data` only after coordinating with the team. If containers restart repeatedly, raise Docker CPU/RAM limits or run `docker system prune` to reclaim space.
+Copy `.env.example` to `.env` for overrides and keep credentials out of git. Change ports and secrets through env vars, never hardcode in compose. `db_data` persists Postgres; prune with `docker volume rm jobconnect_db_data` only when a reseed is expected. Increase Docker resources or `docker system prune` if health checks loop.
+
+## Progress Log & Next Actions
+**Completed:** scaffolded monorepo, added compose/Makefile wiring, implemented .NET API with JWT + seeded data, created FastAPI JobMock, shipped Vite UI, wired infra init + smoke script, documented contributor practices.  
+**Pending:** obtain Docker daemon access to run `docker compose up --build`, restore NuGet/npm/pip packages online, execute `docker compose run --rm tester ./smoke.sh`, and capture evidence for future PR descriptions.
