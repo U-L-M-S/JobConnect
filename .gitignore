@@ -1,0 +1,30 @@
+# General
+.DS_Store
+node_modules/
+.env
+.env.local
+.vscode/
+.idea/
+*.log
+
+# Dotnet
+bin/
+obj/
+*.user
+*.suo
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Frontend build
+frontend/dist/
+
+# Docker
+*.pid
+db_data/
+
+# Test artifacts
+coverage/
+infra/reports/
