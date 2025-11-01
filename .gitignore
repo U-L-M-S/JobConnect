@@ -28,3 +28,7 @@ db_data/
 # Test artifacts
 coverage/
 infra/reports/
+
+# Tooling caches
+.templateengine/
+.dotnet/
