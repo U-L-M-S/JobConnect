@@ -1,8 +1,6 @@
-using System.Text;
+using JobConnect.Api.Authentication;
 using JobConnect.Api.Persistence;
 using JobConnect.Api.Services;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -38,22 +36,17 @@ services.Configure<JwtOptions>(options =>
     options.ExpiryMinutes = int.TryParse(configuration["JWT_EXPIRY_MINUTES"], out var minutes) ? minutes : 120;
 });
 
-var jwtKey = configuration["JWT_KEY"] ?? "supersecret_dev_key_change_me";
-var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey));
-
-services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
+services.AddAuthentication(options =>
     {
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuer = true,
-            ValidateAudience = true,
-            ValidateIssuerSigningKey = true,
-            ValidateLifetime = true,
-            ValidIssuer = configuration["JWT_ISSUER"] ?? "jobconnect",
-            ValidAudience = configuration["JWT_AUDIENCE"] ?? "jobconnect-clients",
-            IssuerSigningKey = signingKey,
-        };
+        options.DefaultAuthenticateScheme = SimpleJwtDefaults.AuthenticationScheme;
+        options.DefaultChallengeScheme = SimpleJwtDefaults.AuthenticationScheme;
+    })
+    .AddSimpleJwt(options =>
+    {
+        options.Issuer = configuration["JWT_ISSUER"] ?? "jobconnect";
+        options.Audience = configuration["JWT_AUDIENCE"] ?? "jobconnect-clients";
+        options.Key = configuration["JWT_KEY"] ?? "supersecret_dev_key_change_me";
+        options.ClockSkew = TimeSpan.FromMinutes(2);
     });
 
 services.AddAuthorization();

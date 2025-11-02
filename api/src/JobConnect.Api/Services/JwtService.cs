@@ -1,44 +1,47 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
+using System.Text.Json;
 using System.Text;
+using JobConnect.Api.Authentication;
 using JobConnect.Api.Models;
 using Microsoft.Extensions.Options;
-using Microsoft.IdentityModel.Tokens;
 
 namespace JobConnect.Api.Services;
 
 public class JwtService
 {
     private readonly JwtOptions _options;
-    private readonly SigningCredentials _credentials;
+    private readonly byte[] _signingKey;
 
     public JwtService(IOptions<JwtOptions> options)
     {
         _options = options.Value;
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_options.Key));
-        _credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+        _signingKey = Encoding.UTF8.GetBytes(_options.Key ?? string.Empty);
     }
 
     public string GenerateToken(User user)
     {
-        var claims = new List<Claim>
+        var issuedAt = DateTimeOffset.UtcNow;
+        var header = new Dictionary<string, object>
         {
-            new(JwtRegisteredClaimNames.Sub, user.Username),
-            new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
-            new("uid", user.Id.ToString())
+            ["alg"] = "HS256",
+            ["typ"] = "JWT"
         };
 
-        var descriptor = new SecurityTokenDescriptor
+        var payload = new Dictionary<string, object>
         {
-            Subject = new ClaimsIdentity(claims),
-            Expires = DateTime.UtcNow.AddMinutes(_options.ExpiryMinutes),
-            Issuer = _options.Issuer,
-            Audience = _options.Audience,
-            SigningCredentials = _credentials
+            ["sub"] = user.Username,
+            ["jti"] = Guid.NewGuid().ToString(),
+            ["uid"] = user.Id,
+            ["iss"] = _options.Issuer,
+            ["aud"] = _options.Audience,
+            ["iat"] = issuedAt.ToUnixTimeSeconds(),
+            ["exp"] = issuedAt.AddMinutes(_options.ExpiryMinutes).ToUnixTimeSeconds()
         };
 
-        var handler = new JwtSecurityTokenHandler();
-        var token = handler.CreateToken(descriptor);
-        return handler.WriteToken(token);
+        var headerSegment = SimpleJwtUtilities.Base64UrlEncode(JsonSerializer.SerializeToUtf8Bytes(header));
+        var payloadSegment = SimpleJwtUtilities.Base64UrlEncode(JsonSerializer.SerializeToUtf8Bytes(payload));
+        var signatureBytes = SimpleJwtUtilities.ComputeSignature(headerSegment, payloadSegment, _signingKey);
+        var signatureSegment = SimpleJwtUtilities.Base64UrlEncode(signatureBytes);
+
+        return $"{headerSegment}.{payloadSegment}.{signatureSegment}";
     }
 }
