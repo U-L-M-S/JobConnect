@@ -79,6 +79,11 @@ public class JobMockClient
         }
 
         var leases = await response.Content.ReadFromJsonAsync<List<JobMockLeaseResponse>>(cancellationToken: cancellationToken);
-        return leases ?? Array.Empty<JobMockLeaseResponse>();
+        if (leases is null)
+        {
+            return Array.Empty<JobMockLeaseResponse>();
+        }
+
+        return leases;
     }
 }
