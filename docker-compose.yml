@@ -1,5 +1,3 @@
-version: '3.9'
-
 services:
   db:
     image: postgres:15-alpine
@@ -14,7 +12,7 @@ services:
       - db_data:/var/lib/postgresql/data
       - ./infra/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -83,7 +81,8 @@ services:
       start_period: 15s
 
   tester:
-    image: curlimages/curl:8.5.0
+    build:
+      context: ./infra/test
     container_name: jobconnect_tester
     depends_on:
       frontend:
